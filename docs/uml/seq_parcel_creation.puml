@@ -1,0 +1,27 @@
+@startuml SmartLogi_Seq_Parcel_Creation
+actor "Sender / Manager" as User
+participant "ParcelRouter" as Router
+participant "ParcelService" as Service
+participant "Client/Recipient/Zone\nRepositories" as Refs
+participant "ParcelRepository" as ParcelRepo
+participant "DeliveryHistoryRepository" as HistoryRepo
+database "PostgreSQL" as DB
+
+User -> Router : POST /parcels/ (ParcelCreate)
+Router -> Service : create_parcel(db, payload)
+Service -> Refs : verify client, recipient, zone exist
+Refs -> DB : SELECT by id
+DB --> Refs : entities found
+
+Service -> ParcelRepo : get_by_tracking_number(db, tracking_number)
+ParcelRepo -> DB : SELECT colis WHERE tracking_number = ...
+DB --> ParcelRepo : None (unique)
+
+Service -> ParcelRepo : create(db, colis, commit=False)
+Service -> DB : flush() -> assigns colis.id
+Service -> HistoryRepo : add_entry(db, HistoriqueLivraison(statut="créé"), commit=False)
+Service -> DB : commit()
+DB --> Service : committed
+Service --> Router : ParcelResponse
+Router --> User : 201 Created (ParcelResponse)
+@enduml

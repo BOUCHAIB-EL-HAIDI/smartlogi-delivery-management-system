@@ -1,0 +1,29 @@
+@startuml SmartLogi_Seq_Status_Delivery
+actor "Driver" as Driver
+participant "ParcelRouter" as Router
+participant "ParcelService" as Service
+participant "ParcelRepository" as ParcelRepo
+participant "DeliveryHistoryRepository" as HistoryRepo
+database "PostgreSQL" as DB
+
+Driver -> Router : PATCH /parcels/{id}/deliver (preuve_livraison, commentaire)
+Router -> Service : transition_status(db, id, "livré", commentaire, preuve_livraison)
+Service -> ParcelRepo : get_by_id(db, id)
+ParcelRepo -> DB : SELECT colis WHERE id = ...
+DB --> ParcelRepo : Colis
+
+alt current status != "en transit"
+  Service --> Router : InvalidStatusTransitionException (422)
+  Router --> Driver : 422 Unprocessable Entity
+else preuve_livraison is empty
+  Service --> Router : MissingDeliveryProofException (422)
+  Router --> Driver : 422 Unprocessable Entity
+else valid transition and proof provided
+  Service -> Service : set statut="livré", preuve_livraison
+  Service -> HistoryRepo : add_entry(db, HistoriqueLivraison(statut="livré"), commit=False)
+  Service -> DB : commit()
+  DB --> Service : committed
+  Service --> Router : ParcelResponse
+  Router --> Driver : 200 OK (ParcelResponse)
+end
+@enduml
