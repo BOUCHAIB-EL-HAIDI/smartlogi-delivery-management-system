@@ -22,11 +22,18 @@ class Colis(Base):
     __tablename__ = "colis"
 
     id: Mapped[int] = mapped_column(primary_key=True, index=True)
+    tracking_number: Mapped[str] = mapped_column(
+        String(50),
+        unique=True,
+        nullable=False,
+        index=True,
+    )
     description: Mapped[str] = mapped_column(Text, nullable=False)
     poids: Mapped[float] = mapped_column(Float, nullable=False)
-    statut: Mapped[str] = mapped_column(String(50), nullable=False, default="cree")
+    statut: Mapped[str] = mapped_column(String(50), nullable=False, default="créé")
     priorite: Mapped[str] = mapped_column(String(50), nullable=False, default="normale")
     ville_destination: Mapped[str] = mapped_column(String(100), nullable=False)
+    preuve_livraison: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     id_livreur: Mapped[int | None] = mapped_column(ForeignKey("livreurs.id"), nullable=True)
     id_client_expediteur: Mapped[int] = mapped_column(
@@ -64,4 +71,5 @@ class Colis(Base):
     historique_livraisons: Mapped[list[HistoriqueLivraison]] = relationship(
         "HistoriqueLivraison",
         back_populates="colis",
+        order_by="HistoriqueLivraison.date_changement",
     )
