@@ -1,0 +1,255 @@
+{
+  "info": {
+    "name": "SmartLogi SDMS API",
+    "description": "Postman collection for SmartLogi Smart Delivery Management System",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8000",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/health"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Clients",
+      "item": [
+        {
+          "name": "Create Client",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"Alami\",\n  \"prenom\": \"Sara\",\n  \"email\": \"sara.alami@example.com\",\n  \"telephone\": \"0612345678\",\n  \"adresse\": \"12 Rue Mohammed V, Casablanca\"\n}"
+            },
+            "url": "{{baseUrl}}/clients/"
+          }
+        },
+        {
+          "name": "List Clients",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/clients/"
+          }
+        },
+        {
+          "name": "Get Client",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/clients/1"
+          }
+        },
+        {
+          "name": "Update Client",
+          "request": {
+            "method": "PUT",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"adresse\": \"20 Boulevard Zerktouni, Casablanca\"\n}"
+            },
+            "url": "{{baseUrl}}/clients/1"
+          }
+        },
+        {
+          "name": "Delete Client",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/clients/1"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Recipients",
+      "item": [
+        {
+          "name": "Create Recipient",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"Bennani\",\n  \"prenom\": \"Youssef\",\n  \"email\": \"youssef.bennani@example.com\",\n  \"telephone\": \"0698765432\",\n  \"adresse\": \"45 Avenue Hassan II, Rabat\"\n}"
+            },
+            "url": "{{baseUrl}}/recipients/"
+          }
+        },
+        {
+          "name": "List Recipients",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/recipients/"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Zones",
+      "item": [
+        {
+          "name": "Create Zone",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"Casablanca Centre\",\n  \"code_postal\": \"20000\"\n}"
+            },
+            "url": "{{baseUrl}}/zones/"
+          }
+        },
+        {
+          "name": "List Zones",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/zones/"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Drivers",
+      "item": [
+        {
+          "name": "Create Driver",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"Tazi\",\n  \"prenom\": \"Karim\",\n  \"telephone\": \"0655443322\",\n  \"vehicule\": \"Kangoo\",\n  \"id_zone\": 1\n}"
+            },
+            "url": "{{baseUrl}}/drivers/"
+          }
+        },
+        {
+          "name": "List / Search Drivers",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/drivers/?search=Tazi"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Parcels",
+      "item": [
+        {
+          "name": "Create Parcel",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"Ordinateur portable\",\n  \"poids\": 2.5,\n  \"priorite\": \"haute\",\n  \"ville_destination\": \"Casablanca\",\n  \"id_client_expediteur\": 1,\n  \"id_destinataire\": 1,\n  \"id_zone\": 1\n}"
+            },
+            "url": "{{baseUrl}}/parcels/"
+          }
+        },
+        {
+          "name": "List / Filter / Search / Paginate Parcels",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/parcels/?page=1&page_size=20&sort_by=date_creation&sort_order=desc"
+          }
+        },
+        {
+          "name": "Assign Driver",
+          "request": {
+            "method": "PATCH",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id_livreur\": 1\n}"
+            },
+            "url": "{{baseUrl}}/parcels/1/assign-driver"
+          }
+        },
+        {
+          "name": "Collect Parcel",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/parcels/1/collect"
+          }
+        },
+        {
+          "name": "Mark In Stock",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/parcels/1/in-stock"
+          }
+        },
+        {
+          "name": "Mark In Transit",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/parcels/1/in-transit"
+          }
+        },
+        {
+          "name": "Deliver Parcel (with proof)",
+          "request": {
+            "method": "PATCH",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"preuve_livraison\": \"https://cdn.smartlogi.ma/proofs/sig-1.png\",\n  \"commentaire\": \"Remis au destinataire\"\n}"
+            },
+            "url": "{{baseUrl}}/parcels/1/deliver"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Tracking & History",
+      "item": [
+        {
+          "name": "Track Parcel by Tracking Number",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/parcels/track/SL-1234567890"
+          }
+        },
+        {
+          "name": "Get Parcel Delivery History",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/delivery-history/parcel/1"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Chatbot",
+      "item": [
+        {
+          "name": "Ask Chatbot",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"Quel est le statut de mon colis ?\",\n  \"tracking_number\": \"SL-1234567890\"\n}"
+            },
+            "url": "{{baseUrl}}/chatbot/ask"
+          }
+        }
+      ]
+    }
+  ]
+}
