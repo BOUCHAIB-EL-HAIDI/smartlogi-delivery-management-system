@@ -1,0 +1,67 @@
+@startuml SmartLogi_Class_Diagram
+skinparam classAttributeIconSize 0
+
+class ClientExpediteur {
+  +id: int <<PK>>
+  +nom: str
+  +prenom: str
+  +email: str <<unique>>
+  +telephone: str
+  +adresse: str
+}
+
+class Destinataire {
+  +id: int <<PK>>
+  +nom: str
+  +prenom: str
+  +email: str <<unique>>
+  +telephone: str
+  +adresse: str
+}
+
+class Zone {
+  +id: int <<PK>>
+  +nom: str
+  +code_postal: str <<unique>>
+}
+
+class Livreur {
+  +id: int <<PK>>
+  +nom: str
+  +prenom: str
+  +telephone: str
+  +vehicule: str
+  +id_zone: int <<FK>>
+}
+
+class Colis {
+  +id: int <<PK>>
+  +tracking_number: str <<unique>>
+  +description: str
+  +poids: float
+  +statut: str
+  +priorite: str
+  +ville_destination: str
+  +preuve_livraison: str?
+  +id_livreur: int? <<FK>>
+  +id_client_expediteur: int <<FK>>
+  +id_destinataire: int <<FK>>
+  +id_zone: int <<FK>>
+  +date_creation: datetime
+}
+
+class HistoriqueLivraison {
+  +id: int <<PK>>
+  +id_colis: int <<FK>>
+  +statut: str
+  +date_changement: datetime
+  +commentaire: str?
+}
+
+ClientExpediteur "1" -- "0..*" Colis : sends >
+Destinataire "1" -- "0..*" Colis : receives >
+Zone "1" -- "0..*" Livreur : covers >
+Zone "1" -- "0..*" Colis : contains >
+Livreur "0..1" -- "0..*" Colis : delivers >
+Colis "1" *-- "1..*" HistoriqueLivraison : tracks >
+@enduml

@@ -1,0 +1,48 @@
+@startuml SmartLogi_Use_Case_Diagram
+left to right direction
+
+actor "Logistics Manager" as Manager
+actor "Driver" as Driver
+actor "Sender Client" as Sender
+actor "Recipient" as Recipient
+
+rectangle "SmartLogi SDMS API" {
+  usecase "Manage Sender Clients" as UC_Clients
+  usecase "Manage Recipients" as UC_Recipients
+  usecase "Manage Drivers" as UC_Drivers
+  usecase "Manage Delivery Zones" as UC_Zones
+  usecase "Search, Filter, Sort & Paginate Parcels" as UC_Search
+  usecase "Assign Parcel to Driver (Zone Check)" as UC_Assign
+  usecase "Consult Delivery History" as UC_History
+
+  usecase "View Assigned Parcels" as UC_DriverParcels
+  usecase "Update Parcel Status" as UC_Status
+  usecase "Record Delivery Proof" as UC_Proof
+
+  usecase "Create Delivery Request (Parcel)" as UC_CreateParcel
+  usecase "Consult Sender Parcels" as UC_SenderParcels
+
+  usecase "Track Parcel by Tracking Number" as UC_Track
+  usecase "Ask Customer Support Chatbot" as UC_Chatbot
+}
+
+Manager --> UC_Clients
+Manager --> UC_Recipients
+Manager --> UC_Drivers
+Manager --> UC_Zones
+Manager --> UC_Search
+Manager --> UC_Assign
+Manager --> UC_History
+
+Driver --> UC_DriverParcels
+Driver --> UC_Status
+Driver --> UC_Proof
+
+Sender --> UC_CreateParcel
+Sender --> UC_SenderParcels
+Sender --> UC_Track
+Sender --> UC_Chatbot
+
+Recipient --> UC_Track
+Recipient --> UC_Chatbot
+@enduml
