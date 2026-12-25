@@ -28,8 +28,12 @@ services:
       APP_NAME: ${APP_NAME:-SmartLogi API}
       DEBUG: ${DEBUG:-False}
       DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://smartlogi:smartlogi_password@db:5432/smartlogi}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-change-me-in-production-use-a-long-random-secret}
+      JWT_ALGORITHM: ${JWT_ALGORITHM:-HS256}
+      ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES:-30}
       CHATBOT_API_URL: ${CHATBOT_API_URL:-}
       CHATBOT_API_KEY: ${CHATBOT_API_KEY:-}
+      CHATBOT_MODEL: ${CHATBOT_MODEL:-customer-support}
       CHATBOT_TIMEOUT: ${CHATBOT_TIMEOUT:-15.0}
     ports:
       - "8000:8000"

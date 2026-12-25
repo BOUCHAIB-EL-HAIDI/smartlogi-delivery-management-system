@@ -7,6 +7,7 @@ from app.core.config import settings
 from app.core.database import Base
 
 # Import all models so Alembic's autogenerate detects their tables.
+from app.modules.auth.models import Utilisateur  # noqa: F401
 from app.modules.clients.models import ClientExpediteur  # noqa: F401
 from app.modules.delivery_history.models import HistoriqueLivraison  # noqa: F401
 from app.modules.drivers.models import Livreur  # noqa: F401

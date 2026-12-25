@@ -5,4 +5,7 @@ psycopg[binary]
 alembic
 pydantic-settings
 httpx
+PyJWT
+bcrypt
 pytest
+pytest-cov

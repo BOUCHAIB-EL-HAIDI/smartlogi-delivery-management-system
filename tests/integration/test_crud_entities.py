@@ -83,6 +83,12 @@ def test_zone_and_driver_crud_and_search(client: TestClient) -> None:
     assert search_res.status_code == 200
     assert len(search_res.json()) == 1
 
+    # Get & update zone and driver
+    assert client.get(f"/zones/{zid}").status_code == 200
+    assert client.put(f"/zones/{zid}", json={"nom": "Tanger Med"}).json()["nom"] == "Tanger Med"
+    assert client.get(f"/drivers/{did}").status_code == 200
+    assert client.put(f"/drivers/{did}", json={"vehicule": "Camion"}).json()["vehicule"] == "Camion"
+
     # Cannot delete zone while driver is attached
     assert client.delete(f"/zones/{zid}").status_code == 409
 

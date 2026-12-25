@@ -69,6 +69,20 @@ class ChatbotServiceException(SmartLogiException):
         super().__init__(message, status_code=status_code)
 
 
+class UnauthorizedException(SmartLogiException):
+    """Raised when authentication is missing, invalid, or expired."""
+
+    def __init__(self, message: str = "Could not validate credentials"):
+        super().__init__(message, status_code=status.HTTP_401_UNAUTHORIZED)
+
+
+class ForbiddenException(SmartLogiException):
+    """Raised when an authenticated user lacks required permissions."""
+
+    def __init__(self, message: str = "Not enough permissions"):
+        super().__init__(message, status_code=status.HTTP_403_FORBIDDEN)
+
+
 def register_exception_handlers(app: FastAPI) -> None:
     """Register global exception handlers on the FastAPI application."""
 
@@ -82,9 +96,15 @@ def register_exception_handlers(app: FastAPI) -> None:
             request.url.path,
             exc.message,
         )
+        headers = (
+            {"WWW-Authenticate": "Bearer"}
+            if exc.status_code == status.HTTP_401_UNAUTHORIZED
+            else None
+        )
         return JSONResponse(
             status_code=exc.status_code,
             content={"detail": exc.message},
+            headers=headers,
         )
 
     @app.exception_handler(RequestValidationError)

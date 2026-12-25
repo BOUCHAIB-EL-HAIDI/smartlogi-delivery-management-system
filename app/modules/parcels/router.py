@@ -3,7 +3,9 @@ from typing import Literal
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
-from app.core.dependencies import get_db
+from app.core.dependencies import get_current_user, get_db, require_roles
+from app.core.exceptions import ForbiddenException, NotFoundException
+from app.modules.auth.models import Utilisateur
 from app.modules.parcels.schemas import (
     PaginatedParcelResponse,
     ParcelAssignDriver,
@@ -16,11 +18,32 @@ from app.modules.parcels.schemas import (
     ParcelStatusUpdate,
     ParcelTrackingResponse,
     ParcelUpdate,
+    PublicParcelStatusResponse,
 )
 from app.modules.parcels.service import ParcelService
 
 router = APIRouter(prefix="/parcels", tags=["Parcels"])
+public_router = APIRouter(prefix="/public/colis", tags=["Public Tracking"])
 service = ParcelService()
+
+
+def _get_parcel_or_404(db: Session, parcel_id: int):
+    parcel = service.repository.get_by_id(db, parcel_id)
+    if not parcel:
+        raise NotFoundException(f"Parcel {parcel_id} not found")
+    return parcel
+
+
+@public_router.get(
+    "/{parcel_id}/statut",
+    response_model=PublicParcelStatusResponse,
+    summary="Publicly check a parcel status (no authentication required)",
+)
+def get_public_parcel_status(
+    parcel_id: int,
+    db: Session = Depends(get_db),
+) -> PublicParcelStatusResponse:
+    return service.get_public_status(db, parcel_id)
 
 
 @router.post(
@@ -30,8 +53,17 @@ service = ParcelService()
     summary="Create a parcel and its initial history record",
 )
 def create_parcel(
-    payload: ParcelCreate, db: Session = Depends(get_db)
+    payload: ParcelCreate,
+    db: Session = Depends(get_db),
+    current_user: Utilisateur = Depends(
+        require_roles("GESTIONNAIRE", "CLIENT_EXPEDITEUR")
+    ),
 ) -> ParcelResponse:
+    if (
+        current_user.role == "CLIENT_EXPEDITEUR"
+        and payload.id_client_expediteur != current_user.id_client_expediteur
+    ):
+        raise ForbiddenException("You can only create parcels for your own account")
     return service.create_parcel(db, payload)
 
 
@@ -39,6 +71,7 @@ def create_parcel(
     "/",
     response_model=PaginatedParcelResponse,
     summary="List parcels with filtering, search, sorting, and pagination",
+    dependencies=[Depends(require_roles("GESTIONNAIRE"))],
 )
 def list_parcels(
     statut: ParcelStatus | None = Query(default=None),
@@ -71,11 +104,19 @@ def list_parcels(
 @router.get(
     "/track/{tracking_number}",
     response_model=ParcelTrackingResponse,
-    summary="Track a parcel publicly by its tracking number",
+    summary="Track a parcel by its tracking number",
 )
 def track_parcel(
-    tracking_number: str, db: Session = Depends(get_db)
+    tracking_number: str,
+    db: Session = Depends(get_db),
+    current_user: Utilisateur = Depends(get_current_user),
 ) -> ParcelTrackingResponse:
+    parcel = service.repository.get_by_tracking_number(db, tracking_number)
+    if not parcel:
+        raise NotFoundException(
+            f"Parcel with tracking number '{tracking_number}' not found"
+        )
+    service.ensure_can_access_parcel(parcel, current_user)
     return service.track_parcel(db, tracking_number)
 
 
@@ -89,7 +130,15 @@ def list_sender_parcels(
     skip: int = Query(default=0, ge=0),
     limit: int = Query(default=100, ge=1, le=500),
     db: Session = Depends(get_db),
+    current_user: Utilisateur = Depends(
+        require_roles("GESTIONNAIRE", "CLIENT_EXPEDITEUR")
+    ),
 ) -> list[ParcelResponse]:
+    if (
+        current_user.role == "CLIENT_EXPEDITEUR"
+        and client_id != current_user.id_client_expediteur
+    ):
+        raise ForbiddenException("You can only view your own parcels")
     return service.list_sender_parcels(db, client_id, skip=skip, limit=limit)
 
 
@@ -103,7 +152,10 @@ def list_driver_parcels(
     skip: int = Query(default=0, ge=0),
     limit: int = Query(default=100, ge=1, le=500),
     db: Session = Depends(get_db),
+    current_user: Utilisateur = Depends(require_roles("GESTIONNAIRE", "LIVREUR")),
 ) -> list[ParcelResponse]:
+    if current_user.role == "LIVREUR" and driver_id != current_user.id_livreur:
+        raise ForbiddenException("You can only view parcels assigned to you")
     return service.list_driver_parcels(db, driver_id, skip=skip, limit=limit)
 
 
@@ -112,7 +164,13 @@ def list_driver_parcels(
     response_model=ParcelResponse,
     summary="Get a parcel by ID",
 )
-def get_parcel(parcel_id: int, db: Session = Depends(get_db)) -> ParcelResponse:
+def get_parcel(
+    parcel_id: int,
+    db: Session = Depends(get_db),
+    current_user: Utilisateur = Depends(get_current_user),
+) -> ParcelResponse:
+    parcel = _get_parcel_or_404(db, parcel_id)
+    service.ensure_can_access_parcel(parcel, current_user)
     return service.get_parcel(db, parcel_id)
 
 
@@ -120,6 +178,7 @@ def get_parcel(parcel_id: int, db: Session = Depends(get_db)) -> ParcelResponse:
     "/{parcel_id}",
     response_model=ParcelResponse,
     summary="Update parcel details",
+    dependencies=[Depends(require_roles("GESTIONNAIRE"))],
 )
 def update_parcel(
     parcel_id: int,
@@ -133,6 +192,7 @@ def update_parcel(
     "/{parcel_id}",
     status_code=status.HTTP_204_NO_CONTENT,
     summary="Delete a parcel (only allowed before collection)",
+    dependencies=[Depends(require_roles("GESTIONNAIRE"))],
 )
 def delete_parcel(parcel_id: int, db: Session = Depends(get_db)) -> None:
     service.delete_parcel(db, parcel_id)
@@ -142,6 +202,7 @@ def delete_parcel(parcel_id: int, db: Session = Depends(get_db)) -> None:
     "/{parcel_id}/assign-driver",
     response_model=ParcelResponse,
     summary="Assign a parcel to a driver in the same zone",
+    dependencies=[Depends(require_roles("GESTIONNAIRE"))],
 )
 def assign_driver(
     parcel_id: int,
@@ -160,7 +221,10 @@ def update_parcel_status(
     parcel_id: int,
     payload: ParcelStatusUpdate,
     db: Session = Depends(get_db),
+    current_user: Utilisateur = Depends(require_roles("GESTIONNAIRE", "LIVREUR")),
 ) -> ParcelResponse:
+    parcel = _get_parcel_or_404(db, parcel_id)
+    service.ensure_can_update_parcel_status(parcel, current_user)
     return service.transition_status(
         db,
         parcel_id=parcel_id,
@@ -179,7 +243,10 @@ def collect_parcel(
     parcel_id: int,
     payload: ParcelStatusAction | None = None,
     db: Session = Depends(get_db),
+    current_user: Utilisateur = Depends(require_roles("GESTIONNAIRE", "LIVREUR")),
 ) -> ParcelResponse:
+    parcel = _get_parcel_or_404(db, parcel_id)
+    service.ensure_can_update_parcel_status(parcel, current_user)
     return service.transition_status(
         db,
         parcel_id=parcel_id,
@@ -197,7 +264,10 @@ def mark_parcel_in_stock(
     parcel_id: int,
     payload: ParcelStatusAction | None = None,
     db: Session = Depends(get_db),
+    current_user: Utilisateur = Depends(require_roles("GESTIONNAIRE", "LIVREUR")),
 ) -> ParcelResponse:
+    parcel = _get_parcel_or_404(db, parcel_id)
+    service.ensure_can_update_parcel_status(parcel, current_user)
     return service.transition_status(
         db,
         parcel_id=parcel_id,
@@ -215,7 +285,10 @@ def mark_parcel_in_transit(
     parcel_id: int,
     payload: ParcelStatusAction | None = None,
     db: Session = Depends(get_db),
+    current_user: Utilisateur = Depends(require_roles("GESTIONNAIRE", "LIVREUR")),
 ) -> ParcelResponse:
+    parcel = _get_parcel_or_404(db, parcel_id)
+    service.ensure_can_update_parcel_status(parcel, current_user)
     return service.transition_status(
         db,
         parcel_id=parcel_id,
@@ -233,7 +306,10 @@ def deliver_parcel(
     parcel_id: int,
     payload: ParcelDeliverRequest,
     db: Session = Depends(get_db),
+    current_user: Utilisateur = Depends(require_roles("GESTIONNAIRE", "LIVREUR")),
 ) -> ParcelResponse:
+    parcel = _get_parcel_or_404(db, parcel_id)
+    service.ensure_can_update_parcel_status(parcel, current_user)
     return service.transition_status(
         db,
         parcel_id=parcel_id,

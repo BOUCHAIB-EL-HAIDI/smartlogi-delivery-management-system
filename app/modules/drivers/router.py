@@ -1,11 +1,15 @@
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
-from app.core.dependencies import get_db
+from app.core.dependencies import get_db, require_roles
 from app.modules.drivers.schemas import DriverCreate, DriverResponse, DriverUpdate
 from app.modules.drivers.service import DriverService
 
-router = APIRouter(prefix="/drivers", tags=["Drivers"])
+router = APIRouter(
+    prefix="/drivers",
+    tags=["Drivers"],
+    dependencies=[Depends(require_roles("GESTIONNAIRE"))],
+)
 service = DriverService()
 
 

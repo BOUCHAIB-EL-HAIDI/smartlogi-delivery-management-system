@@ -181,22 +181,42 @@ Once running, open:
 - `PATCH /parcels/{parcel_id}/in-transit` — Transition to `en transit`
 - `PATCH /parcels/{parcel_id}/deliver` — Transition to `livré` (requires `preuve_livraison`)
 - `GET /parcels/?statut=en%20transit&page=1&page_size=20&sort_by=date_creation` — Filter, search, sort, paginate
-- `GET /parcels/track/{tracking_number}` — Public parcel tracking
-- `POST /chatbot/ask` — Customer support chatbot
+- `GET /parcels/track/{tracking_number}` — Authenticated parcel tracking (with ownership checks)
+- `GET /public/colis/{id}/statut` — Public parcel status (no auth required: returns `statut`, `derniere_mise_a_jour`, `ville_destination`)
+- `POST /auth/register` — Register a sender client account (`CLIENT_EXPEDITEUR`)
+- `POST /auth/login` — Authenticate and receive a JWT access token
+- `GET /auth/me` — Get current authenticated user info
+- `POST /chatbot/ask` — Public customer support chatbot
 
-## 16. Testing Instructions
+## 16. Authentication & RBAC
 
-Run the Pytest suite:
+JWT authentication (`PyJWT` + `bcrypt`) is configured via `.env`:
+
+- `JWT_SECRET_KEY`: Random secret key used to sign tokens
+- `JWT_ALGORITHM`: Signing algorithm (default `HS256`)
+- `ACCESS_TOKEN_EXPIRE_MINUTES`: Token lifetime in minutes (default `30`)
+
+Roles enforced via `get_current_user` and `require_roles(...)`:
+
+- `GESTIONNAIRE`: Full access to all resources
+- `LIVREUR`: Access to assigned parcels and status updates
+- `CLIENT_EXPEDITEUR`: Create and view their own parcels
+- Public (no token): `POST /auth/register`, `POST /auth/login`, `GET /public/colis/{id}/statut`, `POST /chatbot/ask`, `/health`
+
+## 17. Testing & Coverage
+
+Run the Pytest suite with terminal and HTML coverage reports:
 
 ```powershell
-.\.venv\Scripts\pytest.exe -v
+.\.venv\Scripts\python.exe -m pytest -v --cov=app/modules --cov=app/core/security --cov-report=term-missing --cov-report=html
 ```
 
-## 17. Chatbot Configuration
+## 18. Chatbot Configuration
 
 Configure the external LLM REST endpoint in `.env`:
 
-- `CHATBOT_API_URL`: Full URL of the deployed LLM chat endpoint
+- `CHATBOT_API_URL`: Full URL of the deployed LLM chat endpoint (e.g. `http://localhost:8001/v1/chat/completions`)
+- `CHATBOT_MODEL`: Model name for OpenAI-compatible endpoints (e.g. `customer-support`)
 - `CHATBOT_API_KEY`: Optional bearer token if required by the endpoint
 - `CHATBOT_TIMEOUT`: Request timeout in seconds (default `15.0`)
 

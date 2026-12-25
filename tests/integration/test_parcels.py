@@ -26,9 +26,16 @@ def test_parcel_creation_creates_initial_history(
 
     history_res = client.get(f"/delivery-history/parcel/{parcel['id']}")
     assert history_res.status_code == 200
-    history = history_res.json()
+    history = res_city = client.get(f"/delivery-history/parcel/{parcel['id']}").json()
     assert len(history) == 1
     assert history[0]["statut"] == "créé"
+
+    # Update and delete parcel while still in 'créé' status
+    upd = client.put(f"/parcels/{parcel['id']}", json={"description": "Updated desc"})
+    assert upd.status_code == 200
+    assert upd.json()["description"] == "Updated desc"
+    assert client.delete(f"/parcels/{parcel['id']}").status_code == 204
+    assert client.get(f"/parcels/{parcel['id']}").status_code == 404
 
 
 def test_parcel_lifecycle_and_delivery_proof_requirement(

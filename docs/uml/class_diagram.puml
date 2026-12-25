@@ -58,10 +58,23 @@ class HistoriqueLivraison {
   +commentaire: str?
 }
 
+class Utilisateur {
+  +id: int <<PK>>
+  +email: str <<unique>>
+  +mot_de_passe_hash: str
+  +role: str
+  +actif: bool
+  +date_creation: datetime
+  +id_client_expediteur: int? <<FK>>
+  +id_livreur: int? <<FK>>
+}
+
 ClientExpediteur "1" -- "0..*" Colis : sends >
 Destinataire "1" -- "0..*" Colis : receives >
 Zone "1" -- "0..*" Livreur : covers >
 Zone "1" -- "0..*" Colis : contains >
 Livreur "0..1" -- "0..*" Colis : delivers >
 Colis "1" *-- "1..*" HistoriqueLivraison : tracks >
+Utilisateur "0..1" -- "0..1" ClientExpediteur : links >
+Utilisateur "0..1" -- "0..1" Livreur : links >
 @enduml

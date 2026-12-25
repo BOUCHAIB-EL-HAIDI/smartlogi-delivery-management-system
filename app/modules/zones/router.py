@@ -1,11 +1,15 @@
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
-from app.core.dependencies import get_db
+from app.core.dependencies import get_db, require_roles
 from app.modules.zones.schemas import ZoneCreate, ZoneResponse, ZoneUpdate
 from app.modules.zones.service import ZoneService
 
-router = APIRouter(prefix="/zones", tags=["Zones"])
+router = APIRouter(
+    prefix="/zones",
+    tags=["Zones"],
+    dependencies=[Depends(require_roles("GESTIONNAIRE"))],
+)
 service = ZoneService()
 
 

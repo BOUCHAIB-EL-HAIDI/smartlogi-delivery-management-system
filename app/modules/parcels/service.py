@@ -8,10 +8,12 @@ from app.core.exceptions import (
     ConflictException,
     DriverZoneMismatchException,
     DuplicateResourceException,
+    ForbiddenException,
     InvalidStatusTransitionException,
     MissingDeliveryProofException,
     NotFoundException,
 )
+from app.modules.auth.models import Utilisateur
 from app.modules.clients.repository import ClientRepository
 from app.modules.delivery_history.models import HistoriqueLivraison
 from app.modules.delivery_history.repository import DeliveryHistoryRepository
@@ -25,6 +27,7 @@ from app.modules.parcels.schemas import (
     ParcelResponse,
     ParcelTrackingResponse,
     ParcelUpdate,
+    PublicParcelStatusResponse,
 )
 from app.modules.recipients.repository import RecipientRepository
 from app.modules.zones.repository import ZoneRepository
@@ -218,6 +221,47 @@ class ParcelService:
             )
         history = self.history_repository.get_by_parcel_id(db, parcel.id)
         return to_parcel_tracking_response(parcel, history)
+
+    def get_public_status(self, db: Session, parcel_id: int) -> PublicParcelStatusResponse:
+        parcel = self.repository.get_by_id(db, parcel_id)
+        if not parcel:
+            raise NotFoundException(f"Parcel {parcel_id} not found")
+        history = self.history_repository.get_by_parcel_id(db, parcel.id)
+        last_update = history[-1].date_changement if history else parcel.date_creation
+        return PublicParcelStatusResponse(
+            statut=parcel.statut,
+            derniere_mise_a_jour=last_update,
+            ville_destination=parcel.ville_destination,
+        )
+
+    def ensure_can_access_parcel(
+        self, parcel: Colis, current_user: Utilisateur
+    ) -> None:
+        if current_user.role == "GESTIONNAIRE":
+            return
+        if (
+            current_user.role == "CLIENT_EXPEDITEUR"
+            and parcel.id_client_expediteur == current_user.id_client_expediteur
+        ):
+            return
+        if (
+            current_user.role == "LIVREUR"
+            and parcel.id_livreur == current_user.id_livreur
+        ):
+            return
+        raise ForbiddenException("You do not have access to this parcel")
+
+    def ensure_can_update_parcel_status(
+        self, parcel: Colis, current_user: Utilisateur
+    ) -> None:
+        if current_user.role == "GESTIONNAIRE":
+            return
+        if (
+            current_user.role == "LIVREUR"
+            and parcel.id_livreur == current_user.id_livreur
+        ):
+            return
+        raise ForbiddenException("You are not allowed to update this parcel's status")
 
     def list_parcels(
         self,

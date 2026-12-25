@@ -1,11 +1,15 @@
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
-from app.core.dependencies import get_db
+from app.core.dependencies import get_db, require_roles
 from app.modules.recipients.schemas import RecipientCreate, RecipientResponse, RecipientUpdate
 from app.modules.recipients.service import RecipientService
 
-router = APIRouter(prefix="/recipients", tags=["Recipients"])
+router = APIRouter(
+    prefix="/recipients",
+    tags=["Recipients"],
+    dependencies=[Depends(require_roles("GESTIONNAIRE"))],
+)
 service = RecipientService()
 
 

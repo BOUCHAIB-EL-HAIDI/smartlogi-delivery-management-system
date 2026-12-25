@@ -90,6 +90,14 @@ class ParcelTrackingResponse(BaseModel):
     historique: list[DeliveryHistoryResponse]
 
 
+class PublicParcelStatusResponse(BaseModel):
+    """Minimal public parcel status returned without authentication."""
+
+    statut: str
+    derniere_mise_a_jour: datetime
+    ville_destination: str
+
+
 class PaginatedParcelResponse(BaseModel):
     """Paginated list of parcels."""
 
